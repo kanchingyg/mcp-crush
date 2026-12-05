@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawn, type ChildProcess } from "node:child_process";
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { auditMcpConfig, formatAuditTable } from "./auditor.js";
 import { compactToolsListResponse, pruneJsonPayload, buildCompressProfile } from "./compactor.js";
 import { estimateTokens } from "./minifier.js";
@@ -182,8 +184,17 @@ async function main(argv: string[]): Promise<void> {
   process.exit(2);
 }
 
-const isMain = process.argv[1]?.includes("cli");
-if (isMain) {
+/** True when this file is the entry, also when launched through a bin symlink. */
+export function isEntry(argv1: string | undefined, selfUrl: string): boolean {
+  if (!argv1) return false;
+  try {
+    return realpathSync(argv1) === realpathSync(fileURLToPath(selfUrl));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntry(process.argv[1], import.meta.url)) {
   void main(process.argv.slice(2));
 }
 export type { ServerAuditRow, AuditMeasureSource } from "./auditor.js";

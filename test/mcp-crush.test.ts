@@ -295,3 +295,16 @@ describe("wrap mock server", () => {
     expect(mockPath).toContain("mock-mcp-server.mjs");
   });
 });
+
+describe("bin symlink entry", () => {
+  it("answers initialize when launched through a symlink", async () => {
+    const { mkdtempSync, symlinkSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { spawnSync } = await import("node:child_process");
+    const link = join(mkdtempSync(join(tmpdir(), "mc-")), "mcp-crush");
+    symlinkSync(join(fileURLToPath(new URL("..", import.meta.url)), "dist", "cli.js"), link);
+    const init = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}\n';
+    const r = spawnSync(process.execPath, [link, "--mcp"], { input: init, encoding: "utf8", timeout: 10_000 });
+    expect(r.stdout).toContain('"serverInfo"');
+  });
+});
